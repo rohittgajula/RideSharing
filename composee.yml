@@ -1,0 +1,110 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database (shared)
+  postgres:
+    image: postgres:15-alpine
+    container_name: shared_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql
+    networks:
+      - microservices_network
+
+  auth_service:
+    build: ./auth_service # This is your Django project folder name
+    container_name: auth_service_container # Unique container name
+    ports:
+      - "8001:8000"
+    environment:
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_SCHEMA: auth_schema
+    depends_on:
+      - postgres
+    networks:
+      - microservices_network
+
+  location_service:
+    build: ./location_service
+    container_name: location_service_container
+    ports:
+      - "8002:8000"
+    environment:
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_SCHEMA: location_schema
+    depends_on:
+      - postgres
+    networks:
+      - microservices_network
+
+  user_service:
+    build: ./user_service
+    container_name: user_service_container
+    ports:
+      - "8003:8000"
+    environment:
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_SCHEMA: user_schema
+    depends_on:
+      - postgres
+    networks:
+      - microservices_network
+
+  ride_service:
+    build: ./ride_service
+    container_name: ride_service_container
+    ports:
+      - "8004:8000"
+    environment:
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_SCHEMA: ride_schema
+    depends_on:
+      - postgres
+    networks:
+      - microservices_network
+
+  notification_service:
+    build: ./notification_service
+    container_name: notification_service_container
+    ports:
+      - "8005:8000"
+    environment:
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_SCHEMA: notification_schema
+    depends_on:
+      - postgres
+    networks:
+      - microservices_network
+
+volumes:
+  postgres_data:
+
+networks:
+  microservices_network:
+    driver: bridge
